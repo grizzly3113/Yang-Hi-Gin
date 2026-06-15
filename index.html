@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>สมุดจดบัญชีด่วนหน้าร้าน (คลาวด์ซิงค์)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans Thai', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pulse-green {
+            animation: pulse-green-animation 2s infinite;
+        }
+        @keyframes pulse-green-animation {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        .pulse-amber {
+            animation: pulse-amber-animation 2s infinite;
+        }
+        @keyframes pulse-amber-animation {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center p-3 sm:p-6">
+
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 p-5 sm:p-6 flex flex-col gap-5 relative overflow-hidden">
+        
+        <!-- Decoration Blur Background -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-indigo-100 rounded-full filter blur-3xl opacity-70 pointer-events-none"></div>
+
+        <!-- Header -->
+        <header class="text-center pb-3 border-b border-dashed border-slate-100">
+            <h1 class="text-2xl font-bold text-slate-800 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bell text-indigo-600 animate-swing"></i> สมุดจดด่วน ย่างให้..กิน
+            </h1>
+            <p class="text-xs text-slate-400 mt-1">ซิงค์ออนไลน์พร้อมแจ้งเตือนมีสิทธิ์สั่นและส่งเสียง</p>
+        </header>
+
+        <!-- Status & Notification Settings Bar -->
+        <div class="flex flex-col gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-amber-800 w-full" id="statusBarContainer">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-2.5 h-2.5 rounded-full bg-amber-500 pulse-amber" id="statusDot"></div>
+                    <span class="text-xs font-bold" id="statusText">กำลังพยายามเชื่อมต่อคลาวด์...</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <!-- Notification Toggle Button -->
+                    <button id="btnNotifyPermission" onclick="requestNotificationPermission()" class="flex items-center justify-center w-8 h-8 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-500 shadow-sm active:scale-95 transition-all" title="เปิดแจ้งเตือนระบบ">
+                        <i class="fa-solid fa-bell"></i>
+                    </button>
+                    <button onclick="openNameModal()" class="flex items-center gap-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-600 shadow-sm active:scale-95 transition-all">
+                        👤 ผู้จด: <span id="userTag" class="text-indigo-600">ตั้งชื่อ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Visual Stats Panel -->
+        <div class="grid grid-cols-3 gap-2.5 bg-slate-50/70 p-3 rounded-2xl border border-slate-100">
+            <div class="bg-white p-2.5 rounded-xl border border-slate-100 text-center flex flex-col items-center">
+                <div class="w-7 h-7 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 text-xs mb-1">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400 block">รายรับรวม</span>
+                <span id="dashIncome" class="text-xs font-bold text-emerald-600 mt-0.5 truncate w-full">฿0.00</span>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-100 text-center flex flex-col items-center">
+                <div class="w-7 h-7 bg-rose-50 rounded-full flex items-center justify-center text-rose-500 text-xs mb-1">
+                    <i class="fa-solid fa-arrow-trend-down"></i>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400 block">รายจ่ายรวม</span>
+                <span id="dashExpense" class="text-xs font-bold text-rose-600 mt-0.5 truncate w-full">฿0.00</span>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-100 text-center flex flex-col items-center" id="dashProfitBox">
+                <div class="w-7 h-7 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-500 text-xs mb-1" id="dashProfitIcon">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400 block" id="dashProfitLabel">กำไรวันนี้</span>
+                <span id="dashProfit" class="text-xs font-bold text-indigo-600 mt-0.5 truncate w-full">฿0.00</span>
+            </div>
+        </div>
+
+        <!-- Income/Expense Tab Selector -->
+        <div class="grid grid-cols-2 gap-3">
+            <button id="tabIncome" class="py-4 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200" onclick="switchType('income')">
+                <i class="fa-solid fa-circle-arrow-down text-emerald-500 text-xl"></i> รายรับ
+            </button>
+            <button id="tabExpense" class="py-4 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200" onclick="switchType('expense')">
+                <i class="fa-solid fa-circle-arrow-up text-rose-500 text-xl"></i> รายจ่าย
+            </button>
+        </div>
+
+        <!-- Amount Input Group -->
+        <div class="flex flex-col gap-2">
+            <label class="text-xs font-bold text-slate-500 tracking-wider">จำนวนเงิน (บาท)</label>
+            <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-slate-300">฿</span>
+                <input type="number" id="amountInput" inputmode="decimal" placeholder="0.00" class="w-full pl-10 pr-4 py-4 rounded-2xl bg-slate-50 border border-slate-100 text-3xl font-bold text-slate-800 outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all">
+            </div>
+            <!-- Quick Add Cash Buttons -->
+            <div class="grid grid-cols-5 gap-1.5 mt-1">
+                <button onclick="addQuickAmount(20)" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl active:scale-95 transition-all">+20</button>
+                <button onclick="addQuickAmount(50)" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold rounded-xl active:scale-95 transition-all">+50</button>
+                <button onclick="addQuickAmount(100)" class="py-2.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-sm font-bold rounded-xl active:scale-95 transition-all">+100</button>
+                <button onclick="addQuickAmount(500)" class="py-2.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-sm font-bold rounded-xl active:scale-95 transition-all">+500</button>
+                <button onclick="addQuickAmount(1000)" class="py-2.5 bg-indigo-600 text-white hover:bg-indigo-700 text-sm font-bold rounded-xl active:scale-95 transition-all">+1k</button>
+            </div>
+        </div>
+
+        <!-- Description / Notes Group -->
+        <div class="flex flex-col gap-2">
+            <label class="text-xs font-bold text-slate-500 tracking-wider">รายละเอียด / สิ่งของ</label>
+            <input type="text" id="noteInput" placeholder="เช่น ขายเสื้อยืด, ซื้อน้ำแข็ง, ค่าเดินทาง" class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-base text-slate-700 outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all">
+            <!-- Quick Suggestions for Notes -->
+            <div class="flex flex-wrap gap-1.5 mt-1" id="quickSuggestions"></div>
+        </div>
+
+        <!-- Submit Button -->
+        <button onclick="saveRecord()" id="btnSubmit" class="w-full py-4 bg-slate-800 hover:bg-slate-900 text-white font-bold text-lg rounded-2xl shadow-lg shadow-slate-200 flex items-center justify-center gap-2 active:scale-98 transition-all duration-150 mt-1">
+            <i class="fa-solid fa-cloud-arrow-up"></i> บันทึกรายการลงคลาวด์แชร์
+        </button>
+
+        <!-- History Records Section -->
+        <div class="flex flex-col gap-3 mt-1 border-t border-slate-100 pt-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold text-slate-800 flex items-center gap-1.5 text-sm">
+                    <i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> รายการของวันนี้ (แชร์เรียลไทม์)
+                </h2>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openExportModal()" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95">
+                        <i class="fa-solid fa-file-excel"></i> ส่งเข้า Excel
+                    </button>
+                    <button onclick="clearAllRecords()" class="px-2.5 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95">
+                        <i class="fa-solid fa-trash-can"></i> ล้างข้อมูล
+                    </button>
+                </div>
+            </div>
+
+            <!-- List View with dynamic records -->
+            <div class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1" id="logList">
+                <div class="text-center py-8 text-slate-400 text-xs">
+                    <i class="fa-solid fa-spinner fa-spin text-lg text-indigo-500 mb-2"></i><br>
+                    กำลังดึงข้อมูลคลาวด์ร่วมกัน...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALS & DIALOGS ==================== -->
+
+    <!-- Setup Nickname Modal -->
+    <div id="nameModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-2xl text-center flex flex-col gap-4">
+            <div class="w-12 h-12 bg-indigo-50 rounded-full flex items-center justify-center mx-auto text-indigo-600 text-xl">
+                <i class="fa-solid fa-user-tag"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-lg">ระบุชื่อคนบันทึก</h3>
+                <p class="text-xs text-slate-400 mt-1">ระบุเพื่อให้แฟนเห็นทันทีว่าใครเป็นคนจด</p>
+            </div>
+            <input type="text" id="nameInput" placeholder="เช่น ฉัน, แฟน, บี, นนท์" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center font-bold text-slate-700 outline-none focus:border-indigo-500 focus:bg-white transition-all">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeNameModal()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm rounded-xl active:scale-95 transition-all">ปิด</button>
+                <button onclick="saveName()" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl active:scale-95 transition-all">บันทึกชื่อ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Menu Modal -->
+    <div id="exportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-2xl text-center flex flex-col gap-4">
+            <div class="w-12 h-12 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-600 text-xl">
+                <i class="fa-solid fa-file-export"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-lg">ส่งออกตารางไป Excel</h3>
+                <p class="text-xs text-slate-400 mt-1">คอลัมน์จะแยก วันที่ และ เวลา ออกจากกันให้พอดีช่อง</p>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button onclick="copyToClipboardExcel()" class="w-full py-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all">
+                    <i class="fa-solid fa-copy"></i> 1. คัดลอกแบบตาราง (แล้วไปกดวางได้เลย)
+                </button>
+                <button onclick="downloadCSV()" class="w-full py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-all">
+                    <i class="fa-solid fa-file-csv"></i> 2. ดาวน์โหลดรายงานไฟล์ .CSV
+                </button>
+            </div>
+            <button onclick="closeExportModal()" class="py-2 bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold text-xs rounded-lg active:scale-95 transition-all">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
+    <!-- Confirm Dialog -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-2xl text-center flex flex-col gap-4">
+            <div class="w-12 h-12 bg-rose-50 rounded-full flex items-center justify-center mx-auto text-rose-600 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-lg" id="confirmTitle">ยืนยันทำรายการ?</h3>
+                <p class="text-xs text-slate-400 mt-1" id="confirmMessage">ข้อความ</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btnConfirmCancel" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm rounded-xl active:scale-95 transition-all">ยกเลิก</button>
+                <button id="btnConfirmOk" class="py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl active:scale-95 transition-all">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 flex flex-col gap-2 z-50 w-full max-w-xs"></div>
+
+    <!-- ==================== CORE LOGIC & FIREBASE CLOUD SYNC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, addDoc, updateDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Global State variables
+        let db = null;
+        let auth = null;
+        let user = null;
+        let isCloudActive = false;
+        let records = [];
+        let currentType = 'income';
+        let myName = localStorage.getItem('shop_user_name') || '';
+        let activeConfirmCallback = null;
+
+        // Notification Trackers
+        let knownRecordIds = new Set();
+        let isInitialLoad = true;
+
+        // Display current local user name
+        if (myName) {
+            document.getElementById('userTag').innerText = myName;
+        }
+
+        // ========================================================
+        // 🛠️ คัดลอกรหัสปีกกาจากเว็บ Firebase ของคุณมาวางตรงนี้เพื่อให้ซิงค์ 2 เครื่องได้จริง
+        // ========================================================
+        const myCustomFirebaseConfig = null; 
+
+        let firebaseConfig = null;
+        let appId = 'easy-shop-memo-v4';
+        let initialAuthToken = null;
+
+        if (myCustomFirebaseConfig) {
+            firebaseConfig = myCustomFirebaseConfig;
+        } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+            try {
+                firebaseConfig = JSON.parse(__firebase_config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'easy-shop-memo-v4';
+                initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+            } catch (e) {
+                console.error("Firebase config parse crashed");
+            }
+        }
+
+        if (firebaseConfig) {
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const initAuth = async () => {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                initAuth().catch(() => activateLocalMemoryMode());
+
+                onAuthStateChanged(auth, (u) => {
+                    user = u;
+                    if (user) {
+                        isCloudActive = true;
+                        document.getElementById('statusBarContainer').className = "flex flex-col gap-2 p-3 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-800 w-full";
+                        document.getElementById('statusDot').className = "w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-green";
+                        document.getElementById('statusText').innerText = "🟢 เชื่อมต่อคลาวด์เรียลไทม์สำเร็จ";
+                        
+                        // Setup Browser Notification Buttons
+                        updateNotificationButtonUI();
+                        startCloudSync();
+                    } else {
+                        activateLocalMemoryMode();
+                    }
+                });
+            } catch (e) {
+                activateLocalMemoryMode();
+            }
+        } else {
+            activateLocalMemoryMode();
+        }
+
+        function activateLocalMemoryMode() {
+            isCloudActive = false;
+            document.getElementById('statusBarContainer').className = "flex flex-col gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-amber-800 w-full";
+            document.getElementById('statusDot').className = "w-2.5 h-2.5 rounded-full bg-amber-500 pulse-amber";
+            document.getElementById('statusText').innerText = "🟡 โหมดเซฟข้อมูลส่วนตัวในเครื่อง";
+            records = JSON.parse(localStorage.getItem('local_records_date_v4')) || [];
+            updateRecordsList();
+        }
+
+        // Rule 1 & Rule 2 compliant cloud sync with dynamic new items detection
+        function startCloudSync() {
+            if (!user || !isCloudActive) return;
+            const q = collection(db, 'artifacts', appId, 'public', 'data', 'records');
+            onSnapshot(q, (snapshot) => {
+                const fetched = [];
+                const newItemsDetected = [];
+
+                snapshot.forEach((d) => {
+                    const data = d.data();
+                    const record = { docId: d.id, ...data };
+                    fetched.push(record);
+
+                    // If not initial load and a brand new transaction ID enters, collect it for notification
+                    if (!isInitialLoad && !knownRecordIds.has(record.id)) {
+                        newItemsDetected.push(record);
+                    }
+                });
+
+                // Update RAM checklist of existing IDs
+                const currentIds = new Set();
+                fetched.forEach(r => currentIds.add(r.id));
+                knownRecordIds = currentIds;
+
+                fetched.sort((a, b) => b.id - a.id);
+                records = fetched;
+
+                // Process notification popups
+                if (!isInitialLoad && newItemsDetected.length > 0) {
+                    newItemsDetected.forEach(rec => {
+                        // Alert only if recorded by someone else (not the current phone owner)
+                        if (rec.recorder !== myName) {
+                            triggerPartnerNotification(rec);
+                        }
+                    });
+                }
+
+                isInitialLoad = false;
+                updateRecordsList();
+            }, () => {
+                activateLocalMemoryMode();
+            });
+        }
+
+        // Compute math and update the display cards
+        function calculateVisualDashboard() {
+            let totalInc = 0;
+            let totalExp = 0;
+
+            records.forEach(r => {
+                const amt = parseFloat(r.amount) || 0;
+                if (r.type === 'income') totalInc += amt;
+                else totalExp += amt;
+            });
+
+            const netProfit = totalInc - totalExp;
+
+            document.getElementById('dashIncome').innerText = `฿${totalInc.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('dashExpense').innerText = `฿${totalExp.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            
+            const pCard = document.getElementById('dashProfitBox');
+            const pIcon = document.getElementById('dashProfitIcon');
+            const pLabel = document.getElementById('dashProfitLabel');
+            const pValue = document.getElementById('dashProfit');
+
+            if (totalInc === 0 && totalExp === 0) {
+                pCard.className = "bg-white p-2.5 rounded-xl border border-slate-100 text-center flex flex-col items-center";
+                pIcon.className = "w-7 h-7 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 text-xs mb-1";
+                pIcon.innerHTML = '<i class="fa-solid fa-folder-open"></i>';
+                pLabel.innerText = "สถานะ";
+                pValue.innerText = "ไม่มีการลงทุน";
+                pValue.className = "text-[10px] font-bold text-slate-400 mt-1 truncate w-full";
+            } else if (netProfit >= 0) {
+                pCard.className = "bg-emerald-50/40 p-2.5 rounded-xl border border-emerald-100 text-center flex flex-col items-center";
+                pIcon.className = "w-7 h-7 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-600 text-xs mb-1";
+                pIcon.innerHTML = '<i class="fa-solid fa-face-smile"></i>';
+                pLabel.innerText = "กำไรวันนี้";
+                pValue.innerText = `฿${netProfit.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                pValue.className = "text-xs font-bold text-emerald-600 mt-0.5 truncate w-full";
+            } else {
+                pCard.className = "bg-rose-50/40 p-2.5 rounded-xl border border-rose-100 text-center flex flex-col items-center";
+                pIcon.className = "w-7 h-7 bg-rose-50 rounded-full flex items-center justify-center text-rose-600 text-xs mb-1";
+                pIcon.innerHTML = '<i class="fa-solid fa-face-frown"></i>';
+                pLabel.innerText = "ขาดทุนวันนี้";
+                pValue.innerText = `฿${Math.abs(netProfit).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                pValue.className = "text-xs font-bold text-rose-600 mt-0.5 truncate w-full";
+            }
+        }
+
+        function updateRecordsList() {
+            const container = document.getElementById('logList');
+            container.innerHTML = '';
+
+            calculateVisualDashboard();
+
+            if (records.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-slate-400 text-xs flex flex-col items-center gap-2">
+                        <i class="fa-solid fa-clipboard-list text-2xl text-slate-200"></i>
+                        <span>ยังไม่มีบันทึกข้อมูลของวันนี้<br>ช่วยกันป้อนตัวเลขด้านบน ข้อมูลจะเด้งขึ้นทันทีครับ</span>
+                    </div>
+                `;
+                return;
+            }
+
+            records.forEach((rec) => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl hover:bg-slate-100/70 transition-all duration-150 w-full";
+                
+                const isInc = rec.type === 'income';
+                const isZero = parseFloat(rec.amount) === 0;
+                
+                const amountText = isZero ? '⚪ ไม่มีการลงทุน' : `${isInc ? '+' : '-'} ฿${parseFloat(rec.amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                const amountColor = isZero ? 'text-slate-400' : (isInc ? 'text-emerald-600' : 'text-rose-600');
+                const recorderName = rec.recorder || 'ผู้จด';
+
+                item.innerHTML = `
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                        <span class="font-semibold text-slate-700 text-sm truncate pr-1">${rec.note}</span>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400">
+                            <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-500 font-bold rounded-md max-w-[80px] truncate"><i class="fa-solid fa-user"></i> ${recorderName}</span>
+                            <span><i class="fa-regular fa-calendar"></i> ${rec.date}</span>
+                            <span><i class="fa-regular fa-clock"></i> ${rec.time} น.</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-sm font-bold ${amountColor}">${amountText}</span>
+                        <button onclick="deleteSingleRecord('${rec.docId || ''}', ${rec.id})" class="text-slate-300 hover:text-rose-600 p-1.5 rounded-lg hover:bg-white transition-all">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        window.saveRecord = async function() {
+            const amountInput = document.getElementById('amountInput');
+            const noteInput = document.getElementById('noteInput');
+
+            const rawVal = amountInput.value.trim();
+            const amount = rawVal === '' ? 0 : parseFloat(rawVal);
+            const note = noteInput.value.trim() || (currentType === 'income' ? 'ยอดขายสินค้า' : 'ค่าใช้จ่ายทั่วไป');
+
+            if (amount < 0) {
+                showToast("จำนวนเงินห้ามติดลบ!", "error");
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+            const payload = {
+                id: Date.now(),
+                type: currentType,
+                amount: amount,
+                note: note,
+                date: dateStr,
+                time: timeStr,
+                recorder: myName || 'ผู้ใช้'
+            };
+
+            if (isCloudActive && user) {
+                try {
+                    document.getElementById('btnSubmit').disabled = true;
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'records');
+                    await addDoc(colRef, payload);
+                    showToast("ส่งบันทึกขึ้นระบบคลาวด์ร่วมกันเรียบร้อย! 🟢", "success");
+                } catch (e) {
+                    writeLocalData(payload);
+                } finally {
+                    document.getElementById('btnSubmit').disabled = false;
+                }
+            } else {
+                writeLocalData(payload);
+            }
+
+            amountInput.value = '';
+            noteInput.value = '';
+        };
+
+        function writeLocalData(payload) {
+            records.unshift(payload);
+            localStorage.setItem('local_records_date_v4', JSON.stringify(records));
+            updateRecordsList();
+            showToast("บันทึกข้อมูลส่วนตัวลงเครื่องสำเร็จ 🟡", "success");
+        }
+
+        window.deleteSingleRecord = function(docId, idTimestamp) {
+            openConfirmDialog(
+                "ลบรายการที่บันทึก?",
+                "ข้อมูลนี้จะถูกลบออกจากโทรศัพท์ของทุกคนอย่างถาวร ยืนยันลบหรือไม่?",
+                async () => {
+                    if (isCloudActive && user && docId) {
+                        try {
+                            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'records', docId);
+                            await deleteDoc(docRef);
+                            showToast("ลบข้อมูลบนคลาวด์สำเร็จ", "success");
+                        } catch (e) {
+                            showToast("ลบข้อมูลขัดข้อง", "error");
+                        }
+                    } else {
+                        records = records.filter(r => r.id !== idTimestamp);
+                        localStorage.setItem('local_records_date_v4', JSON.stringify(records));
+                        updateRecordsList();
+                        showToast("ลบข้อมูลในเครื่องเรียบร้อย", "success");
+                    }
+                }
+            );
+        };
+
+        window.clearAllRecords = function() {
+            if (records.length === 0) { return; }
+            openConfirmDialog(
+                "ล้างข้อมูลทั้งหมด?",
+                "ข้อมูลที่จดบันทึกไว้ของวันนี้จะถูกลบออกทั้งหมดอย่างถาวร (แนะนำหลังจากพิมพ์คีย์ลง Excel ประจำวันเสร็จแล้ว)",
+                async () => {
+                    if (isCloudActive && user) {
+                        try {
+                            const q = collection(db, 'artifacts', appId, 'public', 'data', 'records');
+                            const querySnapshot = await getDocs(q);
+                            const promises = [];
+                            querySnapshot.forEach((documentSnap) => {
+                                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'records', documentSnap.id);
+                                promises.push(deleteDoc(docRef));
+                            });
+                            await Promise.all(promises);
+                            showToast("ล้างประวัติออนไลน์เรียบร้อยแล้ว!", "success");
+                        } catch (err) {
+                            showToast("ล้างข้อมูลออนไลน์ล้มเหลว", "error");
+                        }
+                    } else {
+                        records = [];
+                        localStorage.removeItem('local_records_date_v4');
+                        updateRecordsList();
+                        showToast("ล้างประวัติในเครื่องเรียบร้อยแล้ว", "success");
+                    }
+                }
+            );
+        };
+
+        window.switchType = function(type) {
+            currentType = type;
+            const tabInc = document.getElementById('tabIncome');
+            const tabExp = document.getElementById('tabExpense');
+            if (type === 'income') {
+                tabInc.className = "py-4 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200 border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm";
+                tabExp.className = "py-4 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200 border-slate-100 bg-slate-50 text-slate-400 hover:bg-slate-100/50";
+            } else {
+                tabInc.className = "py-4 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200 border-slate-100 bg-slate-50 text-slate-400 hover:bg-slate-100/50";
+                tabExp.className = "py-4 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 transition-all duration-200 border-rose-500 bg-rose-50 text-rose-700 shadow-sm";
+            }
+            updateSuggestions();
+        };
+
+        window.addQuickAmount = function(amount) {
+            const input = document.getElementById('amountInput');
+            input.value = (parseFloat(input.value) || 0) + amount;
+        };
+
+        const suggestionsMap = {
+            income: ["ขายสินค้า", "ขายของหน้าร้าน", "ยอดขายอาหาร/เครื่องดื่ม", "บริการเสริม"],
+            expense: ["ซื้อวัตถุดิบหน้าร้าน", "ค่าเดินทาง/ขนส่ง", "ค่าแก๊ส", "ค่าน้ำมัน", "ถุงพลาสติก/กล่อง"]
+        };
+
+        function updateSuggestions() {
+            const list = suggestionsMap[currentType];
+            const div = document.getElementById('quickSuggestions');
+            div.innerHTML = '';
+            list.forEach(txt => {
+                const btn = document.createElement('button');
+                btn.className = "px-2.5 py-1.5 bg-slate-100 text-slate-500 font-medium text-xs rounded-lg active:scale-95";
+                btn.innerText = txt;
+                btn.onclick = () => { document.getElementById('noteInput').value = txt; };
+                div.appendChild(btn);
+            });
+        }
+
+        window.copyToClipboardExcel = function() {
+            let txt = "วันที่\tเวลา\tรายการสิ่งของที่ซื้อ-ขาย\tรายรับ (บาท)\tรายจ่าย (บาท)\tผู้บันทึก\n";
+            const chrono = [...records].reverse();
+            chrono.forEach(r => {
+                const isInc = r.type === 'income';
+                txt += `${r.date}\t${r.time}\t${r.note}\t${isInc ? r.amount : 0}\t${isInc ? 0 : r.amount}\t${r.recorder}\n`;
+            });
+
+            const el = document.createElement('textarea');
+            el.value = txt;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            showToast("คัดลอกตารางแล้ว! เปิด Excel แล้วกดวาง (Ctrl+V) ได้เลย 📋", "success");
+            document.getElementById('exportModal').classList.add('hidden');
+        };
+
+        window.downloadCSV = function() {
+            let csv = "วันที่,เวลา,รายการสิ่งของที่ซื้อ-ขาย,รายรับ (บาท),รายจ่าย (บาท),ผู้บันทึก\n";
+            const chrono = [...records].reverse();
+            chrono.forEach(r => {
+                const isInc = r.type === 'income';
+                csv += `"${r.date}","${r.time}","${r.note.replace(/"/g, '""')}",${isInc ? r.amount : 0},${isInc ? 0 : r.amount},"${r.recorder}"\n`;
+            });
+
+            const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `บัญชีร้านค้า_ส่งออก_${new Date().toLocaleDateString('th-TH').replace(/\//g, '-')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            document.getElementById('exportModal').classList.add('hidden');
+        };
+
+        // UI Modal Helpers
+        window.openNameModal = function() { document.getElementById('nameInput').value = myName; document.getElementById('nameModal').classList.remove('hidden'); };
+        window.closeNameModal = function() { document.getElementById('nameModal').classList.add('hidden'); };
+        window.saveName = function() {
+            const val = document.getElementById('nameInput').value.trim();
+            if (val.length > 0) {
+                myName = val;
+                localStorage.setItem('shop_user_name', myName);
+                document.getElementById('userTag').innerText = myName;
+                closeNameModal();
+                updateRecordsList();
+                showToast("บันทึกชื่อผู้บันทึกเรียบร้อย", "success");
+            }
+        };
+
+        window.openExportModal = function() { if(records.length === 0){return;} document.getElementById('exportModal').classList.remove('hidden'); };
+        window.closeExportModal = function() { document.getElementById('exportModal').classList.add('hidden'); };
+        
+        window.openConfirmDialog = function(title, msg, callback) {
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmMessage').innerText = msg;
+            activeConfirmCallback = callback;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        };
+
+        document.getElementById('btnConfirmCancel').onclick = function() { document.getElementById('confirmModal').classList.add('hidden'); activeConfirmCallback = null; };
+        document.getElementById('btnConfirmOk').onclick = function() { document.getElementById('confirmModal').classList.add('hidden'); if(activeConfirmCallback) activeConfirmCallback(); activeConfirmCallback = null; };
+
+        // ========================================================
+        // 🔊🔊 NEW AUDIO & SYSTEM PUSH NOTIFICATIONS 🔊🔊
+        // ========================================================
+        
+        // Synth Double-Tone "Ding-Dong" sound when partner saves record
+        function playNotificationSound() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                
+                // Tone 1: E5 (Ding)
+                const osc1 = ctx.createOscillator();
+                const gain1 = ctx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(659.25, ctx.currentTime); 
+                gain1.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+                osc1.connect(gain1);
+                gain1.connect(ctx.destination);
+                osc1.start();
+                osc1.stop(ctx.currentTime + 0.2);
+                
+                // Tone 2: C5 (Dong)
+                setTimeout(() => {
+                    const osc2 = ctx.createOscillator();
+                    const gain2 = ctx.createGain();
+                    osc2.type = 'sine';
+                    osc2.frequency.setValueAtTime(523.25, ctx.currentTime); 
+                    gain2.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                    osc2.connect(gain2);
+                    gain2.connect(ctx.destination);
+                    osc2.start();
+                    osc2.stop(ctx.currentTime + 0.35);
+                }, 130);
+            } catch (e) {
+                console.warn("Audio Context playback was blocked by browser autoplay policy.");
+            }
+        }
+
+        // Check and Setup Notification Permission UI state
+        function updateNotificationButtonUI() {
+            const btn = document.getElementById('btnNotifyPermission');
+            if (!btn) return;
+            if (!("Notification" in window)) {
+                btn.style.display = 'none'; // Not supported
+                return;
+            }
+            if (Notification.permission === "granted") {
+                btn.className = "flex items-center justify-center w-8 h-8 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-500 shadow-sm active:scale-95 transition-all";
+                btn.innerHTML = '<i class="fa-solid fa-bell"></i>';
+                btn.title = "เปิดระบบแจ้งเตือนข้อความบราวเซอร์แล้ว";
+            } else if (Notification.permission === "denied") {
+                btn.className = "flex items-center justify-center w-8 h-8 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-500 shadow-sm active:scale-95 transition-all";
+                btn.innerHTML = '<i class="fa-solid fa-bell-slash"></i>';
+                btn.title = "กรุณาเปิดสิทธิ์รับแจ้งเตือนจากการตั้งค่าบราวเซอร์";
+            } else {
+                btn.className = "flex items-center justify-center w-8 h-8 bg-amber-50 border border-amber-200 rounded-xl text-xs font-bold text-amber-500 shadow-sm active:scale-95 transition-all animate-bounce";
+                btn.innerHTML = '<i class="fa-solid fa-bell"></i>';
+                btn.title = "คลิกเพื่อเปิดรับแจ้งเตือนทันทีเมื่อแฟนจดบันทึก";
+            }
+        }
+
+        // Request browser message notification permission
+        window.requestNotificationPermission = function() {
+            if (!("Notification" in window)) {
+                showToast("บราวเซอร์นี้ไม่รองรับการแจ้งเตือนระบบ", "error");
+                return;
+            }
+            Notification.requestPermission().then(permission => {
+                updateNotificationButtonUI();
+                if (permission === "granted") {
+                    showToast("เปิดระบบข้อความแจ้งเตือนเรียบร้อยแล้วครับ! 🔔", "success");
+                    new Notification("กระดิ่งแจ้งเตือนหน้าร้าน", {
+                        body: "ระบบพร้อมแจ้งเตือนแบบข้อความทันทีเมื่อแฟนคุณอัปเดตบัญชีแล้วครับ!",
+                        icon: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png"
+                    });
+                    playNotificationSound();
+                } else if (permission === "denied") {
+                    showToast("กรุณากดเปิดสิทธิ์ในการตั้งค่าของเว็บไซต์เพื่อแชร์การแจ้งเตือน", "error");
+                }
+            });
+        };
+
+        // Fire physical system notification
+        function triggerSystemNotification(rec) {
+            if ("Notification" in window && Notification.permission === "granted") {
+                const title = `🔔 ${rec.recorder} จดรายการใหม่`;
+                const isInc = rec.type === 'income';
+                const sign = isInc ? '+' : '-';
+                const options = {
+                    body: `${rec.note} : ${sign} ฿${parseFloat(rec.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}`,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+                };
+                new Notification(title, options);
+            }
+        }
+
+        // Main trigger handler when partner saves new records
+        function triggerPartnerNotification(rec) {
+            // 1. Play synthesis cash tone sound
+            playNotificationSound();
+
+            // 2. Trigger browser message pop up
+            triggerSystemNotification(rec);
+
+            // 3. In-app toast bubble
+            const isInc = rec.type === 'income';
+            const sign = isInc ? '+' : '-';
+            showToast(`💬 ${rec.recorder} บันทึก: ${rec.note} (${sign} ฿${rec.amount.toLocaleString()})`, 'warning');
+        }
+
+        window.showToast = function(message, type = 'success') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = "p-3.5 rounded-xl text-white font-semibold text-xs shadow-lg flex items-center gap-2 transition-all duration-300 transform translate-y-4 opacity-0 bg-slate-800 border-l-4 " + (type === 'success' ? 'border-emerald-500' : (type === 'error' ? 'border-rose-500' : 'border-amber-500'));
+            toast.innerHTML = (type === 'success' ? '<i class="fa-solid fa-circle-check text-emerald-400"></i> ' : (type === 'error' ? '<i class="fa-solid fa-circle-xmark text-rose-400"></i> ' : '<i class="fa-solid fa-bell text-amber-400"></i> ')) + message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-4', 'opacity-0'), 10);
+            setTimeout(() => { toast.classList.add('translate-y-4', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 3200);
+        };
+
+        // Initial launch script
+        switchType('income');
+        updateRecordsList();
+    </script>
+</body>
+</html>
